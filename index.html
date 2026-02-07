@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STREAM SHELF - Global Video Arxiv</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --card-bg: #0f0f11;
+            --card-border: #1f1f22;
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.15);
+            --text-white: #ffffff;
+            --text-gray: #a1a1aa;
+            --blue: #60a5fa;
+            --yellow: #fbbf24;
+            --red: #f87171;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-white); padding: 15px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 800px; padding-bottom: 80px; }
+
+        header { 
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; 
+            background: rgba(15, 15, 17, 0.8); padding: 12px 15px; border-radius: 20px; 
+            border: 1px solid var(--card-border); backdrop-filter: blur(10px); width: 100%;
+        }
+        .header-left { display: flex; align-items: center; gap: 8px; }
+        .site-logo { font-weight: 800; font-size: 13px; letter-spacing: 1px; color: var(--text-white); }
+        .mini-counter { background: var(--primary-glow); border: 1px solid var(--primary); padding: 1px 8px; border-radius: 20px; font-size: 11px; color: var(--primary); font-weight: 700; }
+
+        .header-btns { display: flex; align-items: center; gap: 8px; }
+        .visit-counter { display: flex; align-items: center; gap: 5px; background: rgba(255, 255, 255, 0.05); padding: 6px 10px; border-radius: 12px; font-size: 12px; color: var(--text-gray); border: 1px solid var(--card-border); }
+
+        .add-btn { display: none; background: var(--primary); color: white; border: none; padding: 8px; border-radius: 10px; cursor: pointer; }
+        .admin-btn { background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); color: var(--text-gray); padding: 8px; border-radius: 10px; cursor: pointer; transition: 0.3s; }
+        .admin-btn.logged-in { border-color: var(--red); color: var(--red); background: rgba(248, 113, 113, 0.05); }
+
+        /* GRID: Har doim 2 qatordan turishi uchun */
+        #video-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 12px; 
+            width: 100%; 
+        }
+
+        .video-card { 
+            background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 18px; 
+            padding: 12px; display: flex; flex-direction: column; gap: 10px; transition: 0.3s;
+        }
+        .video-card:hover { border-color: #3f3f46; transform: translateY(-2px); }
+        
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .video-title { font-size: 12px; font-weight: 600; line-height: 1.4; color: #f4f4f5; flex-grow: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+        .video-number-badge {
+            background: linear-gradient(135deg, var(--primary), #6d28d9);
+            color: white; font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 8px;
+            display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 10px var(--primary-glow);
+        }
+
+        .video-preview-box { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #27272a; display: block; }
+        .video-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        .card-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 2px; }
+        .time-tag { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--blue); font-weight: 600; background: rgba(96, 165, 250, 0.1); padding: 3px 8px; border-radius: 6px; }
+        
+        .admin-actions { display: flex; gap: 4px; }
+        .icon-btn { background: rgba(255,255,255,0.03); border: 1px solid transparent; cursor: pointer; padding: 5px; display: flex; align-items: center; border-radius: 8px; }
+
+        /* BOTTOM PANEL */
+        .bottom-panel {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(12px);
+            border-top: 1px solid var(--card-border);
+            padding: 12px; display: flex; justify-content: center; align-items: center;
+            z-index: 99;
+        }
+        .footer-content { display: flex; align-items: center; gap: 12px; }
+        .edition-text { font-size: 9px; color: #555; letter-spacing: 2px; font-weight: 800; user-select: none; }
+        .tg-link { color: #229ED9; display: flex; align-items: center; text-decoration: none; }
+        .tg-link svg { width: 16px; height: 16px; fill: currentColor; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(12px); }
+        .modal { background: #121214; padding: 25px; border-radius: 24px; width: 90%; max-width: 400px; border: 1px solid #27272a; }
+        .modal input, .modal textarea { width: 100%; padding: 12px; background: #09090b; border: 1px solid #27272a; color: white; border-radius: 12px; margin-bottom: 10px; outline: none; }
+        .save-btn { background: var(--primary); color: white; border: none; padding: 14px; width: 100%; border-radius: 12px; font-weight: 700; cursor: pointer; }
+
+        /* Mobil qurilmalar uchun kichik sozlamalar */
+        @media (max-width: 400px) {
+            body { padding: 10px; }
+            #video-grid { gap: 8px; }
+            .video-card { padding: 8px; border-radius: 14px; }
+            .site-logo { font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="header-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            <span class="site-logo">STREAM SHELF</span>
+            <div class="mini-counter" id="total-count">0</div>
+        </div>
+        
+        <div class="header-btns">
+            <div class="visit-counter">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                <span id="visit-count">0</span>
+            </div>
+            <button id="add-btn-element" class="add-btn" onclick="openM()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <button id="admin-main-btn" class="admin-btn" onclick="handleAdminAuth()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </button>
+        </div>
+    </header>
+    <div id="video-grid"></div>
+</div>
+
+<div class="bottom-panel">
+    <div class="footer-content">
+        <div class="edition-text">CHINGIZBEK EDITION</div>
+        <a href="https://t.me/chingizbe_1" target="_blank" class="tg-link">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.35-.01-1.02-.2-1.52-.37-.62-.2-1.11-.31-1.07-.65.02-.18.27-.36.75-.55 2.94-1.28 4.91-2.12 5.89-2.52 2.81-1.15 3.39-1.35 3.77-1.35.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/></svg>
+        </a>
+    </div>
+</div>
+
+<div class="modal-overlay" id="auth-modal"><div class="modal" style="text-align: center;"><h3>Tasdiqlash kutilmoqda...</h3><p style="color:var(--text-gray); font-size:13px; margin-top:10px;">Telegram orqali ruxsat bering</p><button onclick="cancelAuth()" style="background:none; border:none; color:var(--red); margin-top:20px; cursor:pointer; font-weight:700;">BEKOR QILISH</button></div></div>
+<div class="modal-overlay" id="modal"><div class="modal"><h3>Video Qo'shish</h3><input type="text" id="v-title" placeholder="Sarlavha"><input type="text" id="v-link" placeholder="YouTube Link"><input type="text" id="v-time" placeholder="Davomiyligi (00:00)"><textarea id="v-note" placeholder="Eslatma..." rows="3"></textarea><button class="save-btn" id="save-btn-firebase">SAQLASH</button><button onclick="closeM()" style="background:none; border:none; color:var(--text-gray); width:100%; margin-top:15px; cursor:pointer;">Yopish</button></div></div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, push, onValue, remove, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = {
+        databaseURL: "https://stream-shelf-b9099-default-rtdb.firebaseio.com",
+        projectId: "stream-shelf-b9099"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db_fb = getDatabase(app);
+    const videoRef = ref(db_fb, 'videos');
+    const visitRef = ref(db_fb, 'global_visits');
+
+    const BOT_TOKEN = '8263079216:AAGU5_k1rKB44EoEaC1dHwPBxby0mi107Vw';
+    const ADMIN_CHAT_ID = 5256241453; 
+    
+    let isAdmin = false;
+    let lastUpdateId = 0;
+    let isPolling = false;
+    let editId = null;
+    let currentData = null;
+
+    onValue(visitRef, (snapshot) => {
+        document.getElementById('visit-count').innerText = snapshot.val() || 0;
+    });
+
+    if (!sessionStorage.getItem('stream_v_counted')) {
+        runTransaction(visitRef, (curr) => (curr || 0) + 1);
+        sessionStorage.setItem('stream_v_counted', 'true');
+    }
+
+    function render(data) {
+        currentData = data;
+        const grid = document.getElementById('video-grid');
+        grid.innerHTML = '';
+        let count = 0;
+        
+        if(data) {
+            const keys = Object.keys(data);
+            keys.reverse().forEach((id) => {
+                const v = data[id];
+                count++;
+                const ytId = getYTId(v.url);
+                const thumb = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : 'https://via.placeholder.com/320x180/111/333';
+                
+                grid.innerHTML += `
+                    <div class="video-card">
+                        <div class="card-header">
+                            <span class="video-title">${v.name}</span>
+                            <div class="video-number-badge">${keys.length - count + 1}</div>
+                        </div>
+                        <a href="${v.url}" target="_blank" class="video-preview-box"><img src="${thumb}"></a>
+                        <div class="card-footer">
+                            <div class="time-tag">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                ${v.time || '00:00'}
+                            </div>
+                            <div class="admin-actions">
+                                ${isAdmin ? `
+                                    <button onclick="window.editVideoFB('${id}')" class="icon-btn" style="color:var(--yellow)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                                    <button onclick="window.delVideoFB('${id}')" class="icon-btn" style="color:var(--red)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+                                ` : ''}
+                                <button onclick="window.showNote('${id}')" class="icon-btn" style="color:var(--text-gray)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+        }
+        document.getElementById('total-count').innerText = count;
+    }
+
+    onValue(videoRef, (snapshot) => render(snapshot.val()));
+
+    window.showNote = function(id) {
+        const v = currentData[id];
+        alert("Eslatma:\n" + (v.note || "Mavjud emas"));
+    }
+
+    window.editVideoFB = function(id) {
+        const v = currentData[id];
+        editId = id;
+        document.getElementById('v-title').value = v.name;
+        document.getElementById('v-link').value = v.url;
+        document.getElementById('v-time').value = v.time || "";
+        document.getElementById('v-note').value = v.note || "";
+        window.openM();
+    };
+
+    window.delVideoFB = function(id) {
+        if(confirm("Ushbu videoni o'chirmoqchimisiz?")) remove(ref(db_fb, 'videos/' + id));
+    };
+
+    window.handleAdminAuth = async function() {
+        if (isAdmin) { if(confirm("Admin rejimidan chiqasizmi?")) { isAdmin = false; updateUI(); } return; }
+        document.getElementById('auth-modal').style.display = 'flex';
+        
+        try {
+            const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=-1&limit=1`);
+            const data = await res.json();
+            if (data.result && data.result.length > 0) lastUpdateId = data.result[0].update_id;
+        } catch(e) {}
+
+        fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                chat_id: ADMIN_CHAT_ID, 
+                text: "🔐 <b>STREAM SHELF</b>\nKirish so'ralmoqda...", 
+                parse_mode: 'HTML', 
+                reply_markup: { inline_keyboard: [[{ text: "✅ RUXSAT", callback_data: "login_ok" }, { text: "❌ RAD ETISH", callback_data: "login_no" }]] } 
+            })
+        });
+        isPolling = true; checkTelegram();
+    }
+
+    async function checkTelegram() {
+        if (!isPolling) return;
+        try {
+            const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdateId + 1}&timeout=30`);
+            const data = await res.json();
+            if (data.ok && data.result.length > 0) {
+                for (let updateItem of data.result) {
+                    lastUpdateId = updateItem.update_id;
+                    if (updateItem.callback_query && updateItem.callback_query.data === "login_ok") {
+                        isAdmin = true; isPolling = false; document.getElementById('auth-modal').style.display = 'none'; updateUI();
+                    } else if (updateItem.callback_query && updateItem.callback_query.data === "login_no") { cancelAuth(); }
+                }
+            }
+        } catch (e) {}
+        if (isPolling) setTimeout(checkTelegram, 800);
+    }
+
+    function updateUI() {
+        document.getElementById('add-btn-element').style.display = isAdmin ? 'block' : 'none';
+        document.getElementById('admin-main-btn').className = isAdmin ? 'admin-btn logged-in' : 'admin-btn';
+        render(currentData);
+    }
+
+    window.cancelAuth = function() { isPolling = false; document.getElementById('auth-modal').style.display = 'none'; }
+
+    function getYTId(url) {
+        const m = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/);
+        return (m && m[2].length === 11) ? m[2] : null;
+    }
+
+    document.getElementById('save-btn-firebase').onclick = function() {
+        const vData = {
+            name: document.getElementById('v-title').value,
+            url: document.getElementById('v-link').value,
+            time: document.getElementById('v-time').value,
+            note: document.getElementById('v-note').value
+        };
+        if(!vData.name || !vData.url) return alert("Sarlavha va Link shart!");
+        
+        if(editId) {
+            update(ref(db_fb, 'videos/' + editId), vData);
+        } else {
+            push(videoRef, vData);
+        }
+        window.closeM();
+    };
+
+    window.openM = () => document.getElementById('modal').style.display = 'flex';
+    window.closeM = () => {
+        document.getElementById('modal').style.display = 'none';
+        editId = null;
+        document.querySelectorAll('.modal input, .modal textarea').forEach(i => i.value = '');
+    };
+</script>
+</body>
+</html>
